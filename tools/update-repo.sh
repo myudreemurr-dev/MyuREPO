@@ -14,13 +14,26 @@ command -v gzip >/dev/null || {
 
 mkdir -p pool/main
 
-echo "=== OldChat Debian control metadata ==="
-dpkg-deb -f pool/main/OldChat.deb Package Version Architecture Depends || true
-echo "=== End OldChat metadata ==="
+# dpkg-scanpackages --arch relies on Debian's native architecture names.
+# Jailbreak packages use the custom architecture name "iphoneos-arm", so
+# scan without that option and filter each package stanza by its control field.
+tmp_packages="$(mktemp)"
+trap 'rm -f "$tmp_packages"' EXIT
+dpkg-scanpackages pool/main /dev/null > "$tmp_packages"
+
 for arch in iphoneos-arm iphoneos-arm64; do
   dir="dists/stable/main/binary-$arch"
   mkdir -p "$dir"
-  dpkg-scanpackages --arch "$arch" pool/main /dev/null > "$dir/Packages"
+  awk -v arch="$arch" 'BEGIN { RS=""; ORS="\n\n" }
+    {
+      n = split($0, lines, "\n")
+      for (i = 1; i <= n; i++) {
+        if (lines[i] == "Architecture: " arch) {
+          print $0
+          break
+        }
+      }
+    }' "$tmp_packages" > "$dir/Packages"
   gzip -n -9c "$dir/Packages" > "$dir/Packages.gz"
 done
 
