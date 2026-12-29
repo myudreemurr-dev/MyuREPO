@@ -13,6 +13,10 @@ command -v gzip >/dev/null || {
 }
 
 mkdir -p pool/main
+
+echo "=== OldChat Debian control metadata ==="
+dpkg-deb -f pool/main/OldChat.deb Package Version Architecture Depends || true
+echo "=== End OldChat metadata ==="
 for arch in iphoneos-arm iphoneos-arm64; do
   dir="dists/stable/main/binary-$arch"
   mkdir -p "$dir"
