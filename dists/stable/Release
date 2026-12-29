@@ -1,0 +1,13 @@
+Origin: Myu
+Label: Myu
+Suite: stable
+Codename: stable
+Architectures: iphoneos-arm iphoneos-arm64
+Components: main
+Description: Myu iOS jailbreak package repository
+MD5Sum:
+ d41d8cd98f00b204e9800998ecf8427e 0 main/binary-iphoneos-arm/Packages
+ d41d8cd98f00b204e9800998ecf8427e 0 main/binary-iphoneos-arm64/Packages
+SHA256:
+ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0 main/binary-iphoneos-arm/Packages
+ e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 0 main/binary-iphoneos-arm64/Packages
