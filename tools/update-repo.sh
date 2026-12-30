@@ -14,53 +14,40 @@ command -v gzip >/dev/null || {
 
 mkdir -p pool/main
 
-# dpkg-scanpackages --arch relies on Debian's native architecture names.
-# Jailbreak packages use the custom architecture name "iphoneos-arm", so
-# scan without that option and filter each package stanza by its control field.
+# Legacy Cydia source URLs are added as flat APT repositories (distribution ./).
+# Therefore Release and Packages must be served from the repository root.
 tmp_packages="$(mktemp)"
 trap 'rm -f "$tmp_packages"' EXIT
+
 dpkg-scanpackages pool/main /dev/null > "$tmp_packages"
 
-for arch in iphoneos-arm iphoneos-arm64; do
-  dir="dists/stable/main/binary-$arch"
-  mkdir -p "$dir"
-  awk -v arch="$arch" 'BEGIN { RS=""; ORS="\n\n" }
-    {
-      n = split($0, lines, "\n")
-      for (i = 1; i <= n; i++) {
-        if (lines[i] == "Architecture: " arch) {
-          print $0
-          break
-        }
+awk 'BEGIN { RS=""; ORS="\n\n" }
+  {
+    n = split($0, lines, "\n")
+    for (i = 1; i <= n; i++) {
+      if (lines[i] == "Architecture: iphoneos-arm") {
+        print $0
+        break
       }
-    }' "$tmp_packages" > "$dir/Packages"
-  gzip -n -9c "$dir/Packages" > "$dir/Packages.gz"
-done
+    }
+  }' "$tmp_packages" > Packages
 
-release="dists/stable/Release"
-cat > "$release" <<'EOF'
+gzip -n -9c Packages > Packages.gz
+
+cat > Release <<'EOF'
 Origin: Myu
 Label: Myu
 Suite: stable
-Codename: stable
-Architectures: iphoneos-arm iphoneos-arm64
-Components: main
+Version: 1.0
+Architectures: iphoneos-arm
 Description: Myu iOS jailbreak package repository
 EOF
 
 {
   echo "MD5Sum:"
-  for arch in iphoneos-arm iphoneos-arm64; do
-    for file in "main/binary-$arch/Packages" "main/binary-$arch/Packages.gz"; do
-      (cd dists/stable && md5sum "$file")
-    done
-  done
+  md5sum Packages Packages.gz | awk '{ print " " $1 " " $2 " " $3 }'
   echo "SHA256:"
-  for arch in iphoneos-arm iphoneos-arm64; do
-    for file in "main/binary-$arch/Packages" "main/binary-$arch/Packages.gz"; do
-      (cd dists/stable && sha256sum "$file")
-    done
-  done
-} >> "$release"
+  sha256sum Packages Packages.gz | awk '{ print " " $1 " " $2 " " $3 }'
+} >> Release
 
-echo "APT indexes and Release checksums updated."
+echo "Flat APT indexes and Release checksums updated."
